@@ -5,6 +5,7 @@ export type {
   AppStatus,
   BrightnessResponse,
   ChromaStatus,
+  CollectionGroup,
   CollectionKey,
   CollectionResponse,
   CollectionSummary,

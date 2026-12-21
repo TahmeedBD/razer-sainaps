@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import type { CollectionKey, CollectionSummary, HueFamily } from "@sainaps/shared";
+import type { CollectionGroup, CollectionKey, CollectionSummary, HueFamily } from "@sainaps/shared";
 
 export type GalleryTab = CollectionKey | "saved";
 export type SortMode = "catalog" | "name" | "hue" | "lightness";
@@ -23,6 +23,9 @@ interface GalleryToolbarProps {
   savedCount: number;
   search: string;
   family: HueFamily | "all";
+  groups?: CollectionGroup[];
+  groupCounts?: Record<string, number>;
+  selectedGroup?: string;
   sortMode: SortMode;
   resultCount: number;
   activeDescription: string;
@@ -31,6 +34,7 @@ interface GalleryToolbarProps {
   onSelectTab: (tab: GalleryTab) => void;
   onSearchChange: (value: string) => void;
   onFamilyChange: (family: HueFamily | "all") => void;
+  onGroupChange?: (groupId: string) => void;
   onSortChange: (sort: SortMode) => void;
 }
 
@@ -40,6 +44,9 @@ export function GalleryToolbar({
   savedCount,
   search,
   family,
+  groups,
+  groupCounts,
+  selectedGroup = "all",
   sortMode,
   resultCount,
   activeDescription,
@@ -48,6 +55,7 @@ export function GalleryToolbar({
   onSelectTab,
   onSearchChange,
   onFamilyChange,
+  onGroupChange,
   onSortChange,
 }: GalleryToolbarProps) {
   return (
@@ -133,6 +141,37 @@ export function GalleryToolbar({
           {resultCount.toLocaleString()} {resultCount === 1 ? "color" : "colors"}
         </span>
       </div>
+
+      {groups && groups.length > 0 && onGroupChange && (
+        <div className="mood-chips" role="group" aria-label="Filter by work mood">
+          <button
+            type="button"
+            className={`chip ${selectedGroup === "all" ? "is-active" : ""}`}
+            onClick={() => onGroupChange("all")}
+          >
+            <span>All moods</span>
+          </button>
+          {groups.map((group) => {
+            const count = groupCounts?.[group.id];
+            return (
+              <button
+                key={group.id}
+                type="button"
+                className={`chip ${selectedGroup === group.id ? "is-active" : ""}`}
+                onClick={() => onGroupChange(group.id)}
+              >
+                <span
+                  className="chip-dot"
+                  style={{ backgroundColor: group.accentHex }}
+                  aria-hidden="true"
+                />
+                <span>{group.title}</span>
+                {count !== undefined && <span className="chip-count">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="family-chips" role="group" aria-label="Filter by hue family">
         {FAMILY_FILTERS.map((item) => (

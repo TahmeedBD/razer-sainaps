@@ -5,6 +5,7 @@ import {
   rgbToHsl,
   type ActiveColor,
   type ChromaStatus,
+  type CollectionGroup,
   type CollectionKey,
   type CollectionResponse,
   type CollectionSummary,
@@ -23,9 +24,10 @@ import { SwatchGrid } from "./components/SwatchGrid";
 import { ToastStack, type ToastMessage } from "./components/ToastStack";
 
 const DEFAULT_ACTIVE: ActiveColor = {
-  hex: "#007BA7",
-  name: "Cerulean",
-  collection: "wikipedia",
+  hex: "#00E5FF",
+  name: "Phosphor Cyan",
+  collection: "keyboardPicks",
+  subtitle: "Primary terminal glow",
 };
 
 const DEFAULT_CHROMA: ChromaStatus = {
@@ -47,7 +49,7 @@ export function App() {
   const [recent, setRecent] = useState<ActiveColor[]>([DEFAULT_ACTIVE]);
 
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
-  const [activeTab, setActiveTab] = useState<GalleryTab>("wikipedia");
+  const [activeTab, setActiveTab] = useState<GalleryTab>("keyboardPicks");
   const [catalogCache, setCatalogCache] = useState<
     Partial<Record<CollectionKey, CollectionResponse>>
   >({});
@@ -56,6 +58,7 @@ export function App() {
 
   const [search, setSearch] = useState("");
   const [family, setFamily] = useState<HueFamily | "all">("all");
+  const [selectedGroup, setSelectedGroup] = useState<string>("all");
   const [sortMode, setSortMode] = useState<SortMode>("catalog");
 
   const [colorInfo, setColorInfo] = useState<ColorInfo | null>(null);
@@ -209,18 +212,47 @@ export function App() {
     return items;
   }, [customColors, favorites, catalogCache, recent]);
 
+  const activeGroups = useMemo<CollectionGroup[] | undefined>(
+    () => (activeTab === "saved" ? undefined : catalogCache[activeTab]?.groups),
+    [activeTab, catalogCache],
+  );
+
+  const groupMap = useMemo(() => {
+    const map = new Map<string, CollectionGroup>();
+    if (!activeGroups) return map;
+    for (const g of activeGroups) {
+      map.set(g.id, g);
+    }
+    return map;
+  }, [activeGroups]);
+
+  const groupCounts = useMemo<Record<string, number>>(() => {
+    if (!activeGroups || activeTab === "saved") return {};
+    const counts: Record<string, number> = {};
+    for (const item of catalogCache[activeTab]?.colors ?? []) {
+      if (item.group) {
+        counts[item.group] = (counts[item.group] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [activeGroups, activeTab, catalogCache]);
+
   const filteredColors = useMemo<ColorItem[]>(() => {
     const base = activeTab === "saved" ? savedColors : (catalogCache[activeTab]?.colors ?? []);
     const q = search.trim().toLowerCase();
 
     const filtered = base.filter((item) => {
       if (family !== "all" && item.family !== family) return false;
+      if (activeGroups && selectedGroup !== "all" && item.group !== selectedGroup) return false;
       if (!q) return true;
+      const groupMeta = item.group ? groupMap.get(item.group) : undefined;
       return (
         item.name.toLowerCase().includes(q) ||
         item.hex.toLowerCase().includes(q) ||
         (item.subtitle?.toLowerCase().includes(q) ?? false) ||
-        (item.group?.toLowerCase().includes(q) ?? false)
+        (item.group?.toLowerCase().includes(q) ?? false) ||
+        (groupMeta?.title.toLowerCase().includes(q) ?? false) ||
+        (groupMeta?.description.toLowerCase().includes(q) ?? false)
       );
     });
 
@@ -241,7 +273,17 @@ export function App() {
       sorted.sort((a, b) => rgbToHsl(hexToRgb(b.hex)).l - rgbToHsl(hexToRgb(a.hex)).l);
     }
     return sorted;
-  }, [activeTab, savedColors, catalogCache, search, family, sortMode]);
+  }, [
+    activeTab,
+    savedColors,
+    catalogCache,
+    search,
+    family,
+    activeGroups,
+    selectedGroup,
+    groupMap,
+    sortMode,
+  ]);
 
   const applyColor = useCallback(
     async (color: ActiveColor, preview = false) => {
@@ -344,6 +386,7 @@ export function App() {
   const handleSelectTab = useCallback((tab: GalleryTab) => {
     setActiveTab(tab);
     setFamily("all");
+    setSelectedGroup("all");
     if (tab !== "saved") {
       void api.savePreferences({ collection: tab });
     }
@@ -497,6 +540,9 @@ export function App() {
             savedCount={savedColors.length}
             search={search}
             family={family}
+            groups={activeGroups}
+            groupCounts={groupCounts}
+            selectedGroup={selectedGroup}
             sortMode={sortMode}
             resultCount={filteredColors.length}
             activeDescription={
@@ -509,11 +555,13 @@ export function App() {
             onSelectTab={handleSelectTab}
             onSearchChange={setSearch}
             onFamilyChange={setFamily}
+            onGroupChange={setSelectedGroup}
             onSortChange={setSortMode}
           />
 
           <SwatchGrid
             colors={filteredColors}
+            groups={sortMode === "catalog" ? activeGroups : undefined}
             activeHex={activeColor.hex}
             favorites={favoritesSet}
             loading={activeTab !== "saved" && catalogLoading && !catalogCache[activeTab]}

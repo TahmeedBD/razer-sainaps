@@ -16,6 +16,7 @@ export type HueFamily =
 export type ThemeMode = "light" | "dark";
 
 export type CollectionKey =
+  | "keyboardPicks"
   | "wikipedia"
   | "werner"
   | "leCorbusier"
@@ -49,6 +50,13 @@ export interface ColorItem {
   sourceUrl?: string;
 }
 
+export interface CollectionGroup {
+  id: string;
+  title: string;
+  description: string;
+  accentHex: string;
+}
+
 export interface CollectionResponse {
   key: CollectionKey;
   title: string;
@@ -57,6 +65,7 @@ export interface CollectionResponse {
   sourceUrl: string;
   total: number;
   cachedAt: string | null;
+  groups?: CollectionGroup[];
   colors: ColorItem[];
 }
 

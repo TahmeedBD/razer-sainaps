@@ -70,7 +70,7 @@ export function createApiRouter(deps: ApiDependencies): Hono {
   api.get("/color-info", async (c) => {
     const hex = c.req.query("hex") ?? "";
     const name = c.req.query("name") ?? "";
-    const collectionParam = c.req.query("collection") ?? "wikipedia";
+    const collectionParam = c.req.query("collection") ?? "keyboardPicks";
 
     if (!isValidHex(hex)) {
       return c.json({ error: "Valid hex query parameter is required" }, 400);
@@ -79,7 +79,7 @@ export function createApiRouter(deps: ApiDependencies): Hono {
     const collection: ColorSourceKey =
       collectionParam === "custom" || deps.catalog.isValidCollection(collectionParam)
         ? collectionParam
-        : "wikipedia";
+        : "keyboardPicks";
 
     const info = await deps.catalog.getColorInfo({ hex, name, collection });
     return c.json(info);

@@ -27,9 +27,10 @@ export const COLOR_PIZZA_BASE_URL = "https://api.color.pizza/v1";
 export const WIKIPEDIA_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary";
 
 export const DEFAULT_ACTIVE_COLOR: ActiveColor = {
-  hex: "#007BA7",
-  name: "Cerulean",
-  collection: "wikipedia",
+  hex: "#00E5FF",
+  name: "Phosphor Cyan",
+  collection: "keyboardPicks",
+  subtitle: "Primary terminal glow",
 };
 
 export const CHROMA_APP_MANIFEST = {

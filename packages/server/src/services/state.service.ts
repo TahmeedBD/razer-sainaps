@@ -12,6 +12,7 @@ import {
 import { DEFAULT_ACTIVE_COLOR, STATE_PATH } from "../config.js";
 
 const VALID_COLLECTIONS = new Set<CollectionKey>([
+  "keyboardPicks",
   "wikipedia",
   "werner",
   "leCorbusier",
@@ -48,7 +49,7 @@ function defaultState(): PersistedState {
     activeColor: { ...DEFAULT_ACTIVE_COLOR },
     brightness: 100,
     theme: "light",
-    collection: "wikipedia",
+    collection: "keyboardPicks",
     favorites: [],
     customColors: [],
     recent: [{ ...DEFAULT_ACTIVE_COLOR }],
@@ -64,7 +65,7 @@ function sanitizeActiveColor(raw: unknown): ActiveColor {
     typeof obj.collection === "string" &&
     (obj.collection === "custom" || VALID_COLLECTIONS.has(obj.collection as CollectionKey))
       ? (obj.collection as ActiveColor["collection"])
-      : "wikipedia";
+      : "keyboardPicks";
 
   if (!hex || !name) return { ...DEFAULT_ACTIVE_COLOR };
   const subtitle =
@@ -93,7 +94,7 @@ export class StateService {
       const collection: CollectionKey =
         typeof raw.collection === "string" && VALID_COLLECTIONS.has(raw.collection as CollectionKey)
           ? (raw.collection as CollectionKey)
-          : "wikipedia";
+          : "keyboardPicks";
       const favorites = Array.isArray(raw.favorites)
         ? Array.from(
             new Set(

@@ -18,6 +18,7 @@ import {
   WIKI_CACHE_PATH,
   WIKIPEDIA_SUMMARY_URL,
 } from "../config.js";
+import { KEYBOARD_MOOD_MAP, KEYBOARD_MOODS, KEYBOARD_PICKS } from "../data/keyboard-picks.js";
 import { writeJsonAtomic } from "./state.service.js";
 
 interface CollectionDefinition {
@@ -49,6 +50,14 @@ interface WikiSummaryEntry {
 }
 
 const COLLECTION_DEFS: readonly CollectionDefinition[] = [
+  {
+    key: "keyboardPicks",
+    title: "RGB Keyboard Picks",
+    shortTitle: "RGB Picks",
+    description:
+      "100 hand-picked RGB keyboard colors grouped by mood for coding, music, gaming, writing, design, and late-night flow.",
+    sourceUrl: "",
+  },
   {
     key: "wikipedia",
     title: "Wikipedia",
@@ -280,6 +289,17 @@ export class CatalogService {
 
   getCollectionSummaries(): CollectionSummary[] {
     return COLLECTION_DEFS.map((def) => {
+      if (def.key === "keyboardPicks") {
+        return {
+          key: def.key,
+          title: def.title,
+          shortTitle: def.shortTitle,
+          description: def.description,
+          count: KEYBOARD_PICKS.length,
+          cached: true,
+          sourceUrl: def.sourceUrl,
+        };
+      }
       const cached = this.loadListFromDiskOrMemory(def.key);
       return {
         key: def.key,
@@ -353,6 +373,34 @@ export class CatalogService {
     const def = COLLECTION_MAP.get(key);
     if (!def) {
       throw new Error(`Unknown collection: ${key}`);
+    }
+
+    if (key === "keyboardPicks") {
+      const colors: ColorItem[] = KEYBOARD_PICKS.map((entry, idx) => {
+        const hex = normalizeHex(entry.hex);
+        return {
+          id: `keyboardPicks:${idx}:${hex}`,
+          hex,
+          name: entry.name,
+          subtitle: entry.useCase,
+          collection: "keyboardPicks",
+          family: getHueFamily(hex),
+          group: entry.moodId,
+        };
+      });
+      const response: CollectionResponse = {
+        key,
+        title: def.title,
+        shortTitle: def.shortTitle,
+        description: def.description,
+        sourceUrl: def.sourceUrl,
+        total: colors.length,
+        cachedAt: null,
+        groups: [...KEYBOARD_MOODS],
+        colors,
+      };
+      this.normalizedCache.set(key, response);
+      return response;
     }
 
     const raw = await this.ensureRawList(key);
@@ -472,6 +520,43 @@ export class CatalogService {
         facts: [{ label: "Source", value: "Saved custom color" }],
         sourceTitle: wiki ? `Wikipedia · ${wiki.title}` : "Color Profile",
         sourceUrl: wiki?.url,
+        character,
+      };
+    }
+
+    if (collection === "keyboardPicks") {
+      const lowerName = name.trim().toLowerCase();
+      const entry =
+        KEYBOARD_PICKS.find(
+          (item) =>
+            normalizeHex(item.hex) === normHex && item.name.trim().toLowerCase() === lowerName,
+        ) ?? KEYBOARD_PICKS.find((item) => normalizeHex(item.hex) === normHex);
+      if (entry) {
+        const mood = KEYBOARD_MOOD_MAP.get(entry.moodId);
+        const facts: ColorFact[] = [];
+        if (mood) facts.push({ label: "Mood", value: mood.title });
+        facts.push({ label: "Best For", value: entry.bestFor });
+        facts.push({ label: "Use Case", value: entry.useCase });
+        return {
+          hex: normHex,
+          name: entry.name,
+          collection,
+          subtitle: mood ? `${mood.title} · ${entry.useCase}` : entry.useCase,
+          story: entry.story,
+          facts,
+          sourceTitle: "Sainaps RGB Keyboard Picks",
+          sourceUrl: undefined,
+          character,
+        };
+      }
+      return {
+        hex: normHex,
+        name,
+        collection,
+        story: character.summary,
+        facts: [],
+        sourceTitle: "Sainaps RGB Keyboard Picks",
+        sourceUrl: undefined,
         character,
       };
     }
